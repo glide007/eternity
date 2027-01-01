@@ -1,24 +1,40 @@
-<meta name="description" content="{{ if .Params.Subtitle }}{{ .Params.Subtitle }}{{else}}{{ .Site.Params.Subtitle }}{{ end }}" />
+{{/*
+    SEO and social-sharing tags.
 
-<title itemprop="name">{{ default .Site.Title .Title }}</title>
-<meta property="og:title" content="{{ default .Site.Title .Title }}" />
-<meta name="twitter:title" content="{{ default .Site.Title .Title }}" />
-<meta itemprop="name" content="{{ default .Site.Title .Title }}" />
-<meta property="og:site_name" content="{{ .Site.Params.sitename }}" />
-<meta name="description" content="{{ default .Site.Params.Subtitle .Params.Subtitle }}" />
-<meta itemprop="description" content="{{ default .Site.Params.Subtitle .Params.Subtitle }}" />
-<meta property="og:description" content="{{ default .Site.Params.Subtitle .Params.Subtitle }}" />
-<meta name="twitter:description" content="{{ default .Site.Params.Subtitle .Params.Subtitle }}" />
+    Description, first match wins:
+        front matter `description` > front matter `subtitle` > site `params.subtitle`
+    Image alt text: front matter `alt` > description > title (helpers/alt.html).
+
+    Optional site params used for image structured data (Google Images):
+        params:
+          author: Jane Doe                   # creator / credit
+          license: https://creativecommons.org/licenses/by/4.0/
+          licensePage: https://example.com/license/   # acquireLicensePage
+*/}}
+{{ $title := .Title | default .Site.Title }}
+{{ $desc := .Description | default .Params.Subtitle | default .Site.Params.Subtitle | plainify | htmlUnescape | truncate 300 }}
+{{ $siteName := .Site.Params.sitename | default .Site.Title }}
+
+<meta name="description" content="{{ $desc }}" />
+<meta itemprop="name" content="{{ $title }}" />
+<meta itemprop="description" content="{{ $desc }}" />
+{{ with .Params.tags }}<meta name="keywords" content="{{ delimit . ", " }}" />{{ end }}
+{{ with .Site.Params.Author }}<meta name="author" content="{{ . }}" />{{ end }}
+
 <base href="{{ .RelPermalink }}">
-<link rel="canonical" href="{{ .Permalink }}" itemprop="url" /> 
-<meta name="url" content="{{ .Permalink }}" />
+<link rel="canonical" href="{{ .Permalink }}" itemprop="url" />
+
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}" />
+<meta property="og:site_name" content="{{ $siteName }}" />
+<meta property="og:title" content="{{ $title }}" />
+<meta property="og:description" content="{{ $desc }}" />
 <meta property="og:url" content="{{ .Permalink }}" />
-<meta name="twitter:url" content="{{ .Permalink }}" />
-<meta name="twitter:card" content="summary" />
-{{ with .Site.Params.Author }}
-    <meta name="twitter:creator" content="{{ . }}" />
-{{ end }}
-{{ $img := slice }}
+<meta property="og:locale" content="{{ .Language.Lang }}" />
+<meta name="twitter:title" content="{{ $title }}" />
+<meta name="twitter:description" content="{{ $desc }}" />
+{{ with .Site.Params.Author }}<meta name="twitter:creator" content="{{ . }}" />{{ end }}
+
+{{ $img := "" }}
 {{ $scratch := newScratch }}
 {{ if .Params.images }}
     {{ partial "helpers/get" (dict "scratch" $scratch "row" .Params ) }}
@@ -29,9 +45,43 @@
     {{ $img = $scratch.Get "img" }}
 {{ end }}
 {{ with $img }}
-    {{ $i := .Fill "800x418 center png" }}
-    <meta itemprop="image" content="{{ $i.Permalink }}" />
-    <meta property="og:image" content="{{ $i.Permalink }}" />
-    <meta name="twitter:image" content="{{ $i.Permalink }}" />
+    {{ $alt := partial "helpers/alt.html" $ }}
+    {{ $share := (.Filter images.AutoOrient).Fill "1200x630 center jpg q85" }}
+    <meta itemprop="image" content="{{ $share.Permalink }}" />
+    <meta property="og:image" content="{{ $share.Permalink }}" />
+    <meta property="og:image:width" content="{{ $share.Width }}" />
+    <meta property="og:image:height" content="{{ $share.Height }}" />
+    <meta property="og:image:alt" content="{{ $alt }}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="{{ $share.Permalink }}" />
+    <meta name="twitter:image:alt" content="{{ $alt }}" />
+
+    {{/* Structured data for a photo page, so Google Images can show
+         creator, credit and licence details. */}}
+    {{ if and $.IsPage $.Params.images }}
+        {{ $full := .Filter images.AutoOrient }}
+        {{ $ld := dict
+            "@context" "https://schema.org"
+            "@type" "ImageObject"
+            "name" $.Title
+            "description" $desc
+            "contentUrl" $full.Permalink
+            "thumbnailUrl" $share.Permalink
+            "url" $.Permalink
+            "width" $full.Width
+            "height" $full.Height
+        }}
+        {{ with $.Date }}{{ if gt .Year 1 }}{{ $ld = merge $ld (dict "datePublished" (.Format "2006-01-02")) }}{{ end }}{{ end }}
+        {{ $location := $.Params.location | default (partial "helpers/xmp-tag.html" (dict "meta" .Meta "root" "Location")) }}
+        {{ with $location }}{{ $ld = merge $ld (dict "contentLocation" (dict "@type" "Place" "name" .)) }}{{ end }}
+        {{ with $.Params.tags }}{{ $ld = merge $ld (dict "keywords" (delimit . ", ")) }}{{ end }}
+        {{ with $.Site.Params.Author }}
+            {{ $ld = merge $ld (dict "creator" (dict "@type" "Person" "name" .) "creditText" . "copyrightNotice" .) }}
+        {{ end }}
+        {{ with $.Site.Params.license }}{{ $ld = merge $ld (dict "license" .) }}{{ end }}
+        {{ with $.Site.Params.licensePage }}{{ $ld = merge $ld (dict "acquireLicensePage" .) }}{{ end }}
+        <script type="application/ld+json">{{ $ld | jsonify | safeJS }}</script>
+    {{ end }}
+{{ else }}
+    <meta name="twitter:card" content="summary" />
 {{ end }}
-<meta property="og:locale" content="{{ .Language.Lang }}">

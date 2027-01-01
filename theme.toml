@@ -6,7 +6,7 @@ homepage = "https://github.com/boratanrikulu/eternity"
 demosite = "https://eternity.bora.sh/"
 tags = ["minimal", "clean", "responsive", "simple", "minimalist", "portfolio"]
 features = ["Multiple Column Usage", "Clean", "Customizable"]
-min_version = "0.100.0"
+min_version = "0.155.0"
 
 [author]
   name = "Bora Tanrikulu"

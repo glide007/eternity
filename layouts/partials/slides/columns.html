@@ -17,10 +17,16 @@
                 people: 1
 -->
 
+<!--
+    The tag whose posts are listed: the term of a tag page (e.g. /tags/action_shot/),
+    else the section's title (e.g. "work").
+-->
+{{ $tag := .ctx.Data.Term | default (lower .ctx.Title) }}
+
 <!-- desktop columns -->
 {{ $columnsCount := 0 }}
-{{ if .ctx.Site.Params.portfolio.columns.desktop }}
-	{{ $columnsCount = index .ctx.Site.Params.portfolio.columns.desktop .ctx.Params.Title }}
+{{ if and $tag .ctx.Site.Params.portfolio.columns.desktop }}
+	{{ $columnsCount = index .ctx.Site.Params.portfolio.columns.desktop $tag }}
 {{ end }}
 {{ if not $columnsCount }}
 	{{ if .ctx.Site.Params.portfolio.columns.desktop }}
@@ -33,9 +39,10 @@
 {{ end }}
 
 {{ $posts := slice }}
-{{ if .ctx.Site.Taxonomies.tags }}
-	{{ $posts = index .ctx.Site.Taxonomies.tags .ctx.Params.Title }}
-	{{ $posts = sort $posts ".Params.weight" "desc" }}
+{{ if and $tag .ctx.Site.Taxonomies.tags }}
+	{{ with index .ctx.Site.Taxonomies.tags (urlize $tag) }}
+		{{ $posts = sort . ".Params.weight" "desc" }}
+	{{ end }}
 {{ end }}
 
 {{ $postsCount := len ($posts) }}
@@ -65,8 +72,8 @@
 
 <!-- mobile columns -->
 {{ $mobileColumnsCount := 0 }}
-{{ if .ctx.Site.Params.portfolio.columns.mobile }}
-	{{ $mobileColumnsCount = index .ctx.Site.Params.portfolio.columns.mobile .ctx.Params.Title }}
+{{ if and $tag .ctx.Site.Params.portfolio.columns.mobile }}
+	{{ $mobileColumnsCount = index .ctx.Site.Params.portfolio.columns.mobile $tag }}
 {{ end }}
 {{ if not $mobileColumnsCount }}
 	{{ if .ctx.Site.Params.portfolio.columns.mobile }}

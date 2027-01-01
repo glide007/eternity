@@ -1,17 +1,47 @@
+<!--
+    Shows the image metadata panel.
+
+    Usage:
+        {{/* partial "helpers/exif.html" (dict "meta" $img.Meta "ctx" $page) */}}
+
+    Reads Hugo's Image.Meta (Hugo >= v0.155). Location and other XMP tags are
+    only available when the site config enables the XMP source:
+        imaging:
+          meta:
+            sources: [exif, iptc, xmp]
+
+    Page front matter can fill in what the file does not carry:
+        lens: AF-S Nikkor 200-500mm f/5.6E ED VR
+        location: Pavagadh
+-->
+{{ $m := .meta }}
+{{ $p := .ctx.Params }}
+{{ $e := $m.Exif | default dict }}
+{{ $lens := $p.lens | default $e.LensModel }}
+{{ $location := $p.location | default (partial "helpers/xmp-tag.html" (dict "meta" $m "root" "Location")) }}
+{{ $camera := "" }}
+{{ with $e.Model }}
+    {{ $camera = . }}
+    {{ with $e.Make }}
+        {{ $make := strings.TrimSuffix " CORPORATION" . | title }}
+        {{ if not (strings.HasPrefix (lower $camera) (lower $make)) }}
+            {{ $camera = printf "%s %s" $make $camera }}
+        {{ end }}
+    {{ end }}
+{{ end }}
 <div class="exif">
-    <details> 
+    <details>
         <summary>Exif</summary>
         <ul>
-            {{ with .Date }}<li>Date: {{ .Format "January 2, 2006" }}</li>{{ end }}
-            {{ with .Tags.Copyright }}<li>Copyright: {{ . }}</li>{{ end }}
-            {{ with .Tags.ApertureValue }}<li>Aperture: {{ lang.NumFmt 2 . }}</li>{{ end }}
-            {{ with .Tags.BrightnessValue }}<li>Brightness: {{ . }}</li>{{ end }}
-            {{ with .Tags.ExposureTime }}<li>Exposure Time: {{ . }}</li>{{ end }}
-            {{ with .Tags.FNumber }}<li>F Number: {{ . }}</li>{{ end }}
-            {{ with .Tags.FocalLength }}<li>Focal Length: {{ . }}</li>{{ end }}
-            {{ with .Tags.ISOSpeedRatings }}<li>ISO Speed Ratings: {{ . }}</li>{{ end }}
-            {{ with .Tags.Model }}<li>Model: {{ . }}</li>{{ end }}
-            {{ with .Tags.LensModel }}<li>Lens Model: {{ . }}</li>{{ end }}
+            {{ with $m.Date }}{{ if gt .Year 1 }}<li>Date: {{ .Format "January 2, 2006" }}</li>{{ end }}{{ end }}
+            {{ with $location }}<li>Location: {{ . }}</li>{{ end }}
+            {{ with $camera }}<li>Camera: {{ . }}</li>{{ end }}
+            {{ with $lens }}<li>Lens: {{ . }}</li>{{ end }}
+            {{ with $e.FocalLength }}<li>Focal Length: {{ lang.FormatNumber 0 (float .) }} mm</li>{{ end }}
+            {{ with $e.FNumber }}<li>Aperture: f/{{ lang.FormatNumber 1 (float .) | replaceRE `\.0$` "" }}</li>{{ end }}
+            {{ with $e.ExposureTime }}<li>Exposure Time: {{ . }} s</li>{{ end }}
+            {{ with $e.ISO }}<li>ISO: {{ . }}</li>{{ end }}
+            {{ with $e.Copyright }}<li>Copyright: {{ . }}</li>{{ end }}
         </ul>
     </details>
 </div>

@@ -116,6 +116,33 @@ https://user-images.githubusercontent.com/20258973/180658086-24069751-1e78-44ef-
 
 - Shows **exif** if it exists.
 
+- **SEO**: per-page meta description, image alt text, Open Graph / Twitter cards and `ImageObject` structured data for Google Images.
+
+### Photo metadata and SEO (Hugo >= v0.155)
+
+Image metadata is read with Hugo's `Image.Meta`. To show location tags written by
+darktable or Lightroom (e.g. `Location|Pavagadh`), enable the XMP source in your site config:
+
+```yaml
+imaging:
+  meta:
+    sources: [exif, iptc, xmp]
+
+params:
+  author: Jane Doe                                          # creator / credit in structured data
+  license: https://creativecommons.org/licenses/by/4.0/     # optional
+  licensePage: https://example.com/license/                 # optional
+```
+
+Optional front matter per photo page:
+
+```yaml
+description: River Tern hovering over the water at Pavagadh, December 2026.  # meta description
+alt: River Tern in flight, head angled down        # image alt text (defaults to description, then title)
+location: Pavagadh                                 # overrides the XMP Location tag
+lens: AF-S Nikkor 200-500mm f/5.6E ED VR           # when the file has no LensModel
+```
+
 ### Installation
 
 1. Install Hugo.

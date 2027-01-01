@@ -1,0 +1,25 @@
+<!--
+    Returns the value of the first hierarchical XMP tag under a root,
+    e.g. "Location" for a darktable/Lightroom tag "Location|Pavagadh".
+
+    Usage:
+        {{/* $loc := partial "helpers/xmp-tag.html" (dict "meta" $img.Meta "root" "Location") */}}
+-->
+{{ $found := "" }}
+{{ with .meta }}
+    {{ with .XMP }}
+        {{ $tags := slice }}
+        {{ with .HierarchicalSubject }}
+            {{ if reflect.IsSlice . }}{{ $tags = . }}{{ else }}{{ $tags = slice . }}{{ end }}
+        {{ end }}
+        {{ $prefix := printf "%s|" $.root }}
+        {{ range $tags }}
+            {{ $t := string . }}
+            {{ if and (not $found) (strings.HasPrefix $t $prefix) }}
+                {{/* Location|Gujarat|Pavagadh -> "Pavagadh, Gujarat" */}}
+                {{ $found = delimit (collections.Reverse (split (strings.TrimPrefix $prefix $t) "|")) ", " }}
+            {{ end }}
+        {{ end }}
+    {{ end }}
+{{ end }}
+{{ return $found }}

@@ -1,0 +1,9 @@
+<!--
+    Returns alt text for a page's image: front matter `alt`, else the page
+    description, else the page title.
+
+    Usage:
+        {{/* partial "helpers/alt.html" $page */}}
+-->
+{{ $alt := .Params.alt | default .Description | default .Title }}
+{{ return (trim (plainify $alt) " ") }}

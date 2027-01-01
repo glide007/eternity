@@ -18,16 +18,20 @@
         {{ end }}
 
         {{ if not .ctx.Params.hideDate }}
-            {{ if .ctx.Params.Date }}
+            {{ if not .ctx.Date.IsZero }}
                 <div class="center column slide-meta-el grey">
                     <p>{{ .ctx.Page.Date | time.Format ":date_long" }}</p>
                 </div>
             {{ else }}
-                {{ with (index $.imgs 0).Exif }}
-                    {{ with .Date }}
-                        <div class="center column slide-meta-el grey">
-                            <p>{{ . | time.Format ":date_long" }}</p>
-                        </div>
+                {{ with $.imgs }}
+                    {{ with (index . 0).Meta }}
+                        {{ with .Date }}
+                            {{ if gt .Year 1 }}
+                                <div class="center column slide-meta-el grey">
+                                    <p>{{ . | time.Format ":date_long" }}</p>
+                                </div>
+                            {{ end }}
+                        {{ end }}
                     {{ end }}
                 {{ end }}
             {{ end }}
