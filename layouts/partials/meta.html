@@ -2,7 +2,8 @@
     SEO and social-sharing tags.
 
     Description, first match wins:
-        front matter `description` > front matter `subtitle` > site `params.subtitle`
+        front matter `description` > front matter `subtitle` >
+        (photo pages) generated from title, author and tags > site `params.subtitle`
     Image alt text: front matter `alt` > description > title (helpers/alt.html).
 
     Optional site params used for image structured data (Google Images):
@@ -10,9 +11,21 @@
           author: Jane Doe                   # creator / credit
           license: https://creativecommons.org/licenses/by/4.0/
           licensePage: https://example.com/license/   # acquireLicensePage
+          twitter: "@handle"                 # twitter:creator
 */}}
 {{ $title := .Title | default .Site.Title }}
-{{ $desc := .Description | default .Params.Subtitle | default .Site.Params.Subtitle | plainify | htmlUnescape | truncate 300 }}
+{{ $desc := .Description | default .Params.Subtitle }}
+{{ if and (not $desc) .IsPage .Params.images }}
+    {{/* Unique fallback per photo: "<Title>. Photograph by <author>. Tags: a, b." */}}
+    {{ $desc = printf "%s." .Title }}
+    {{ with .Site.Params.Author }}{{ $desc = printf "%s Photograph by %s." $desc . }}{{ end }}
+    {{ $tags := slice }}
+    {{ range .Params.tags }}
+        {{ if not (or (eq . "archive") (findRE `\d` .)) }}{{ $tags = $tags | append (replace . "_" " ") }}{{ end }}
+    {{ end }}
+    {{ with $tags }}{{ $desc = printf "%s Tags: %s." $desc (delimit . ", ") }}{{ end }}
+{{ end }}
+{{ $desc = $desc | default .Site.Params.Subtitle | plainify | htmlUnescape | truncate 300 }}
 {{ $siteName := .Site.Params.sitename | default .Site.Title }}
 
 <meta name="description" content="{{ $desc }}" />
@@ -32,7 +45,8 @@
 <meta property="og:locale" content="{{ .Language.Lang }}" />
 <meta name="twitter:title" content="{{ $title }}" />
 <meta name="twitter:description" content="{{ $desc }}" />
-{{ with .Site.Params.Author }}<meta name="twitter:creator" content="{{ . }}" />{{ end }}
+{{ with .Site.Params.twitter }}<meta name="twitter:creator" content="{{ . }}" />{{ end }}
+{{ with .Site.Params.license }}<link rel="license" href="{{ . }}" />{{ end }}
 
 {{ $img := "" }}
 {{ $scratch := newScratch }}

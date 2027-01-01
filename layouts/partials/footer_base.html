@@ -1,7 +1,7 @@
 <div class="content has-text-centered">
     <p>
         {{ with .Site.Params.Copyright }}
-            {{ . }} <br>
+            {{ . | markdownify }} <br>
         {{ end }}
         {{ with .Site.Params.Author }}
             © {{ dateFormat "2006" now }}, {{ . }}.
