@@ -16,12 +16,13 @@
 {{ $title := .Title | default .Site.Title }}
 {{ $desc := .Description | default .Params.Subtitle }}
 {{ if and (not $desc) .IsPage .Params.images }}
-    {{/* Unique fallback per photo: "<Title>. Photograph by <author>. Tags: a, b." */}}
+    {{/* Unique fallback per photo: "<Title>. Photograph by <author>. Tags: a, b."
+         Skips "archive", "work", dated tags and combined tags like "x_and_y". */}}
     {{ $desc = printf "%s." .Title }}
     {{ with .Site.Params.Author }}{{ $desc = printf "%s Photograph by %s." $desc . }}{{ end }}
     {{ $tags := slice }}
     {{ range .Params.tags }}
-        {{ if not (or (eq . "archive") (findRE `\d` .)) }}{{ $tags = $tags | append (replace . "_" " ") }}{{ end }}
+        {{ if not (or (in (slice "archive" "work") .) (findRE `\d` .) (strings.Contains . "_and_")) }}{{ $tags = $tags | append (replace . "_" " ") }}{{ end }}
     {{ end }}
     {{ with $tags }}{{ $desc = printf "%s Tags: %s." $desc (delimit . ", ") }}{{ end }}
 {{ end }}
